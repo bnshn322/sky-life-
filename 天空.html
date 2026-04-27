@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天空扭蛋机 - Sky Life Expo</title>
+    <style>
+        :root {
+            --sky-top: #7ec8f8;
+            --sky-mid: #4da8e8;
+            --sky-bottom: #1a3a6c;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            cursor: default;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            background: linear-gradient(180deg,
+                    #87ceeb 0%, #6db9e0 8%, #4da8e0 18%,
+                    #3898d0 30%, #2b7ab8 45%, #1e5c9e 60%,
+                    #16427a 75%, #0f2f5c 88%, #0a1f40 100%);
+            position: relative;
+        }
+
+        #cloudCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .main-container {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            width: 100%;
+        }
+
+        /* ============ GACHAPON MACHINE ============ */
+        .gachapon-machine {
+            position: relative;
+            width: 340px;
+            height: 560px;
+            cursor: pointer;
+            filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 0.45));
+            transition: transform 0.15s ease;
+            z-index: 2;
+        }
+        .gachapon-machine:active {
+            transform: scale(0.97);
+        }
+        .gachapon-machine.spinning {
+            pointer-events: none;
+            cursor: default;
+        }
+        .gachapon-machine.spinning:active {
+            transform: none;
+        }
+
+        /* Top neon sign */
+        .top-sign {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 280px;
+            height: 55px;
+            background: #1a1a2e;
+            border-radius: 28px 28px 8px 8px;
+            border: 3px solid #ff4088;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            box-shadow:
+                0 0 18px #ff4088,
+                0 0 40px rgba(255, 64, 136, 0.5),
+                0 0 70px rgba(255, 64, 136, 0.25),
+                inset 0 0 25px rgba(255, 64, 136, 0.15);
+            animation: neonFlicker 3s infinite alternate;
+        }
+        @keyframes neonFlicker {
+            0%,
+            85%,
+            100% {
+                box-shadow: 0 0 18px #ff4088, 0 0 40px rgba(255, 64, 136, 0.5), 0 0 70px rgba(255, 64, 136, 0.25);
+            }
+            87% {
+                box-shadow: 0 0 8px #ff4088, 0 0 20px rgba(255, 64, 136, 0.3), 0 0 35px rgba(255, 64, 136, 0.15);
+            }
+            90% {
+                box-shadow: 0 0 22px #ff4088, 0 0 50px rgba(255, 64, 136, 0.6), 0 0 85px rgba(255, 64, 136, 0.3);
+            }
+            93% {
+                box-shadow: 0 0 10px #ff4088, 0 0 25px rgba(255, 64, 136, 0.35), 0 0 45px rgba(255, 64, 136, 0.18);
+            }
+        }
+        .top-sign-text {
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            color: #fff;
+            text-shadow:
+                0 0 10px #ff80b0,
+                0 0 25px #ff4088,
+                0 0 50px #ff2080,
+                0 2px 4px rgba(0, 0, 0, 0.5);
+            font-family: 'Impact', 'Arial Black', 'PingFang SC', sans-serif;
+            white-space: nowrap;
+        }
+
+        /* Globe area */
+        .globe-outer {
+            position: absolute;
+            top: 42px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: radial-gradient(ellipse at 35% 28%,
+                    rgba(255, 255, 255, 0.55) 0%,
+                    rgba(200, 230, 255, 0.3) 15%,
+                    rgba(150, 200, 230, 0.18) 40%,
+                    rgba(120, 180, 210, 0.22) 65%,
+                    rgba(100, 160, 200, 0.3) 80%,
+                    rgba(80, 140, 180, 0.45) 100%);
+            border: 6px solid #c0d8e8;
+            box-shadow:
+                0 0 0 8px rgba(180, 200, 220, 0.5),
+                0 0 0 14px rgba(160, 180, 200, 0.35),
+                0 0 0 20px rgba(140, 160, 180, 0.2),
+                inset 0 0 80px rgba(255, 255, 255, 0.2),
+                inset 0 0 20px rgba(255, 255, 255, 0.3),
+                0 8px 30px rgba(0, 0, 0, 0.35);
+            z-index: 5;
+            overflow: hidden;
+        }
+        .globe-outer::before {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 22px;
+            width: 80px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            transform: rotate(-20deg);
+            filter: blur(12px);
+            z-index: 7;
+            pointer-events: none;
+        }
+        .globe-outer::after {
+            content: '';
+            position: absolute;
+            bottom: 30px;
+            right: 25px;
+            width: 40px;
+            height: 25px;
+            background: rgba(255, 255, 255, 0.35);
+            border-radius: 50%;
+            transform: rotate(25deg);
+            filter: blur(8px);
+            z-index: 7;
+            pointer-events: none;
+        }
+
+        .globe-inner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 190px;
+            height: 190px;
+            margin-top: -95px;
+            margin-left: -95px;
+            border-radius: 50%;
+            z-index: 4;
+            transition: transform 0.1s linear;
+        }
+        .globe-inner.spinning-fast {
+            animation: spinFast 0.6s ease-in forwards;
+        }
+        .globe-inner.spinning-slow {
+            animation: spinSlow 1.0s ease-out forwards;
+        }
+        @keyframes spinFast {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(720deg);
+            }
+        }
+        @keyframes spinSlow {
+            0% {
+                transform: rotate(720deg);
+            }
+            100% {
+                transform: rotate(1260deg);
+            }
+        }
+
+        .capsule-in-globe {
+            position: absolute;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            z-index: 4;
+            box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.25);
+            pointer-events: none;
+        }
+        .capsule-in-globe::after {
+            content: '';
+            position: absolute;
+            top: 45%;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 2px;
+            z-index: 5;
+        }
+        .capsule-in-globe .highlight-dot {
+            position: absolute;
+            top: 18%;
+            left: 25%;
+            width: 10px;
+            height: 7px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            z-index: 6;
+            transform: rotate(-15deg);
+        }
+
+        .globe-base-ring {
+            position: absolute;
+            top: 230px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 240px;
+            height: 30px;
+            background: linear-gradient(180deg, #8899aa 0%, #556678 40%, #3a4a58 60%, #667788 100%);
+            border-radius: 0 0 40px 40px;
+            z-index: 6;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+            border: 3px solid #445566;
+            border-top: none;
+        }
+
+        .machine-body {
+            position: absolute;
+            top: 255px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 280px;
+            height: 240px;
+            background: linear-gradient(180deg, #c0392b 0%, #a93226 8%, #8b1a1a 30%, #7a1515 60%, #5c1010 100%);
+            border-radius: 18px 18px 22px 22px;
+            border: 5px solid #2a2a2a;
+            z-index: 3;
+            box-shadow:
+                0 10px 30px rgba(0, 0, 0, 0.5),
+                inset 0 4px 0 rgba(255, 255, 255, 0.08),
+                inset 0 -4px 0 rgba(0, 0, 0, 0.3);
+        }
+        .machine-body::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: -8px;
+            right: -8px;
+            bottom: -8px;
+            border-radius: 24px 24px 28px 28px;
+            border: 4px solid #ff5c8a;
+            pointer-events: none;
+            z-index: 2;
+            box-shadow: 0 0 12px rgba(255, 92, 138, 0.5);
+        }
+
+        .checker-stripe {
+            position: absolute;
+            top: 40px;
+            left: 15px;
+            right: 15px;
+            height: 28px;
+            background: repeating-linear-gradient(90deg,
+                    #1a1a1a 0px, #1a1a1a 14px,
+                    #f0f0f0 14px, #f0f0f0 28px);
+            border-radius: 4px;
+            z-index: 4;
+            border: 2px solid #333;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+            opacity: 0.85;
+        }
+        .checker-stripe-2 {
+            top: 85px;
+            height: 22px;
+            background: repeating-linear-gradient(90deg,
+                    #f0f0f0 0px, #f0f0f0 11px,
+                    #1a1a1a 11px, #1a1a1a 22px);
+            opacity: 0.75;
+        }
+
+        .coin-slot {
+            position: absolute;
+            top: 125px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 8px;
+            background: #0a0a0a;
+            border-radius: 4px;
+            z-index: 5;
+            border: 2px solid #555;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
+        }
+        .coin-slot-label {
+            position: absolute;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 10px;
+            color: #ffcc00;
+            letter-spacing: 2px;
+            font-weight: 700;
+            z-index: 5;
+            text-shadow: 0 0 6px rgba(255, 200, 0, 0.5);
+        }
+
+        .body-star {
+            position: absolute;
+            color: #ffcc00;
+            font-size: 16px;
+            z-index: 5;
+            opacity: 0.7;
+            text-shadow: 0 0 8px rgba(255, 200, 0, 0.6);
+        }
+
+        .knob-container {
+            position: absolute;
+            top: 160px;
+            right: -35px;
+            width: 70px;
+            height: 70px;
+            z-index: 8;
+            cursor: pointer;
+        }
+        .knob-base {
+            width: 55px;
+            height: 55px;
+            background: radial-gradient(circle at 40% 35%, #e8e8e8 0%, #b0b0b0 40%, #707070 70%, #4a4a4a 100%);
+            border-radius: 50%;
+            border: 4px solid #333;
+            box-shadow:
+                0 6px 16px rgba(0, 0, 0, 0.5),
+                inset 0 3px 6px rgba(255, 255, 255, 0.3),
+                0 0 0 8px rgba(200, 200, 200, 0.3);
+            position: relative;
+            transition: transform 0.1s;
+        }
+        .knob-handle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(0deg);
+            width: 14px;
+            height: 30px;
+            background: linear-gradient(180deg, #ff4444 0%, #cc0000 50%, #880000 100%);
+            border-radius: 7px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+            transition: transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1.2);
+        }
+        .knob-handle.turning {
+            transform: translate(-50%, -50%) rotate(540deg);
+        }
+        .knob-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            background: transparent;
+            box-shadow: 0 0 20px rgba(255, 200, 50, 0.7);
+            animation: knobPulse 1.5s infinite;
+            pointer-events: none;
+        }
+        @keyframes knobPulse {
+            0%,
+            100% {
+                box-shadow: 0 0 15px rgba(255, 200, 50, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 35px rgba(255, 200, 50, 0.9), 0 0 60px rgba(255, 180, 30, 0.4);
+            }
+        }
+        .knob-label {
+            position: absolute;
+            top: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 9px;
+            color: #fff;
+            letter-spacing: 2px;
+            font-weight: 700;
+            white-space: nowrap;
+            text-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+        }
+
+        .dispenser {
+            position: absolute;
+            bottom: 42px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 55px;
+            background: linear-gradient(180deg, #1a1a1a 0%, #2a2a2a 30%, #1a1a1a 70%, #0a0a0a 100%);
+            border-radius: 0 0 20px 20px;
+            z-index: 5;
+            border: 3px solid #444;
+            border-top: none;
+            box-shadow: inset 0 8px 16px rgba(0, 0, 0, 0.7), 0 4px 12px rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .dispenser-opening {
+            width: 80px;
+            height: 28px;
+            background: #050505;
+            border-radius: 14px;
+            border: 2px solid #333;
+            box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.9);
+            position: relative;
+            overflow: visible;
+        }
+
+        .dispensed-capsule {
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 10;
+            animation: capsuleBounce 0.6s cubic-bezier(0.25, 0.8, 0.25, 1.2);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 -4px 8px rgba(0, 0, 0, 0.25);
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: none;
+        }
+        .dispensed-capsule:hover {
+            transform: translateX(-50%) scale(1.15);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), inset 0 -4px 8px rgba(0, 0, 0, 0.25), 0 0 25px rgba(255, 220, 100, 0.7);
+        }
+        .dispensed-capsule:active {
+            transform: translateX(-50%) scale(1.05);
+        }
+        .dispensed-capsule::after {
+            content: '';
+            position: absolute;
+            top: 45%;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 2px;
+            z-index: 2;
+        }
+        .dispensed-capsule .highlight-dot {
+            position: absolute;
+            top: 16%;
+            left: 22%;
+            width: 12px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.75);
+            border-radius: 50%;
+            z-index: 3;
+            transform: rotate(-15deg);
+        }
+        @keyframes capsuleBounce {
+            0% {
+                bottom: -30px;
+                opacity: 0;
+                transform: translateX(-50%) scale(0.5);
+            }
+            40% {
+                bottom: 8px;
+                opacity: 1;
+                transform: translateX(-50%) scale(1.08);
+            }
+            60% {
+                bottom: 2px;
+                transform: translateX(-50%) scale(0.95);
+            }
+            80% {
+                bottom: 6px;
+                transform: translateX(-50%) scale(1.03);
+            }
+            100% {
+                bottom: 5px;
+                opacity: 1;
+                transform: translateX(-50%) scale(1);
+            }
+        }
+        .dispensed-capsule.pulse-hint {
+            animation: capsuleBounce 0.6s cubic-bezier(0.25, 0.8, 0.25, 1.2), pulseGlow 1s 0.6s infinite;
+        }
+        @keyframes pulseGlow {
+            0%,
+            100% {
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 -4px 8px rgba(0, 0, 0, 0.25), 0 0 15px rgba(255, 220, 100, 0.5);
+            }
+            50% {
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 -4px 8px rgba(0, 0, 0, 0.25), 0 0 35px rgba(255, 220, 100, 0.9);
+            }
+        }
+
+        .machine-legs {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 35px;
+            z-index: 2;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 15px;
+        }
+        .leg {
+            width: 28px;
+            height: 35px;
+            background: linear-gradient(180deg, #3a3a3a 0%, #1a1a1a 100%);
+            border-radius: 4px 4px 8px 8px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+            border: 2px solid #2a2a2a;
+        }
+
+        /* ============ REWARD MODAL ============ */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+            pointer-events: all;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        .modal-card {
+            background: linear-gradient(145deg, #1a1a2e 0%, #16213e 40%, #0f3460 100%);
+            border-radius: 20px;
+            padding: 30px 28px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            border: 4px solid #ff5c8a;
+            box-shadow:
+                0 20px 50px rgba(0, 0, 0, 0.7),
+                0 0 30px rgba(255, 92, 138, 0.4),
+                0 0 80px rgba(255, 92, 138, 0.2);
+            position: relative;
+            animation: modalPop 0.4s cubic-bezier(0.25, 0.8, 0.25, 1.3);
+        }
+        @keyframes modalPop {
+            from {
+                transform: scale(0.7);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        .modal-emoji {
+            font-size: 70px;
+            margin-bottom: 12px;
+            animation: emojiBounce 0.6s ease-out;
+        }
+        @keyframes emojiBounce {
+            0% {
+                transform: translateY(-40px);
+                opacity: 0;
+            }
+            50% {
+                transform: translateY(10px);
+            }
+            70% {
+                transform: translateY(-8px);
+            }
+            100% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        .modal-title {
+            font-size: 24px;
+            font-weight: 900;
+            color: #ffcc00;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+            text-shadow: 0 0 15px rgba(255, 200, 0, 0.6);
+            font-family: 'Impact', 'Arial Black', 'PingFang SC', sans-serif;
+        }
+        .modal-reward {
+            font-size: 18px;
+            color: #fff;
+            font-weight: 600;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        .modal-close-btn {
+            display: inline-block;
+            padding: 12px 40px;
+            background: linear-gradient(180deg, #ff5c8a 0%, #e04570 100%);
+            color: #fff;
+            border: none;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(255, 92, 138, 0.5);
+            transition: all 0.2s;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        .modal-close-btn:hover {
+            background: linear-gradient(180deg, #ff7a9f 0%, #f05078 100%);
+            box-shadow: 0 8px 28px rgba(255, 92, 138, 0.7);
+            transform: translateY(-2px);
+        }
+        .modal-close-btn:active {
+            transform: scale(0.95);
+        }
+
+        .confetti-piece {
+            position: fixed;
+            z-index: 110;
+            pointer-events: none;
+            animation: confettiFall 2.5s ease-in forwards;
+        }
+        @keyframes confettiFall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg) scale(1);
+                opacity: 1;
+            }
+            70% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(105vh) rotate(720deg) scale(0.3);
+                opacity: 0;
+            }
+        }
+
+        .hint-text {
+            position: absolute;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-align: center;
+            z-index: 9;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+            white-space: nowrap;
+            animation: hintFloat 2s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes hintFloat {
+            0%,
+            100% {
+                transform: translateX(-50%) translateY(0);
+                opacity: 0.7;
+            }
+            50% {
+                transform: translateX(-50%) translateY(-8px);
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .gachapon-machine {
+                width: 280px;
+                height: 470px;
+            }
+            .top-sign {
+                width: 230px;
+                height: 44px;
+                border-radius: 22px 22px 6px 6px;
+            }
+            .top-sign-text {
+                font-size: 14px;
+                letter-spacing: 1px;
+            }
+            .globe-outer {
+                width: 175px;
+                height: 175px;
+                top: 34px;
+                border-width: 5px;
+                box-shadow: 0 0 0 6px rgba(180, 200, 220, 0.5), 0 0 0 11px rgba(160, 180, 200, 0.35), 0 0 0 15px rgba(140, 160, 180, 0.2), inset 0 0 60px rgba(255, 255, 255, 0.2), 0 6px 24px rgba(0, 0, 0, 0.35);
+            }
+            .globe-inner {
+                width: 150px;
+                height: 150px;
+                margin-top: -75px;
+                margin-left: -75px;
+            }
+            .capsule-in-globe {
+                width: 28px;
+                height: 28px;
+            }
+            .globe-base-ring {
+                top: 182px;
+                width: 190px;
+                height: 24px;
+            }
+            .machine-body {
+                top: 200px;
+                width: 225px;
+                height: 195px;
+                border-radius: 14px 14px 18px 18px;
+            }
+            .machine-body::before {
+                border-radius: 18px 18px 22px 22px;
+                border-width: 3px;
+            }
+            .checker-stripe {
+                top: 30px;
+                left: 10px;
+                right: 10px;
+                height: 22px;
+            }
+            .checker-stripe-2 {
+                top: 65px;
+                height: 18px;
+            }
+            .coin-slot {
+                top: 98px;
+                width: 40px;
+                height: 6px;
+            }
+            .coin-slot-label {
+                top: 78px;
+                font-size: 8px;
+            }
+            .knob-container {
+                top: 125px;
+                right: -28px;
+                width: 55px;
+                height: 55px;
+            }
+            .knob-base {
+                width: 42px;
+                height: 42px;
+                border-width: 3px;
+            }
+            .knob-handle {
+                width: 10px;
+                height: 22px;
+            }
+            .knob-glow {
+                width: 50px;
+                height: 50px;
+            }
+            .dispenser {
+                bottom: 32px;
+                width: 95px;
+                height: 44px;
+                border-radius: 0 0 16px 16px;
+            }
+            .dispenser-opening {
+                width: 62px;
+                height: 22px;
+            }
+            .dispensed-capsule {
+                width: 36px;
+                height: 36px;
+            }
+            .machine-legs {
+                bottom: 4px;
+                width: 155px;
+                height: 28px;
+            }
+            .leg {
+                width: 22px;
+                height: 28px;
+            }
+            .hint-text {
+                bottom: -40px;
+                font-size: 11px;
+            }
+        }
+        @media (max-width: 350px) {
+            .gachapon-machine {
+                width: 240px;
+                height: 400px;
+            }
+            .top-sign {
+                width: 185px;
+                height: 36px;
+                border-radius: 18px 18px 5px 5px;
+                border-width: 2px;
+            }
+            .top-sign-text {
+                font-size: 12px;
+                letter-spacing: 0.5px;
+            }
+            .globe-outer {
+                width: 145px;
+                height: 145px;
+                top: 28px;
+                border-width: 4px;
+                box-shadow: 0 0 0 5px rgba(180, 200, 220, 0.5), 0 0 0 9px rgba(160, 180, 200, 0.35), 0 0 0 12px rgba(140, 160, 180, 0.2), inset 0 0 50px rgba(255, 255, 255, 0.2), 0 5px 18px rgba(0, 0, 0, 0.35);
+            }
+            .globe-inner {
+                width: 122px;
+                height: 122px;
+                margin-top: -61px;
+                margin-left: -61px;
+            }
+            .capsule-in-globe {
+                width: 22px;
+                height: 22px;
+            }
+            .globe-base-ring {
+                top: 150px;
+                width: 155px;
+                height: 20px;
+            }
+            .machine-body {
+                top: 165px;
+                width: 190px;
+                height: 165px;
+                border-radius: 12px 12px 15px 15px;
+            }
+            .machine-body::before {
+                border-radius: 15px 15px 18px 18px;
+                border-width: 2px;
+            }
+            .checker-stripe {
+                top: 24px;
+                height: 18px;
+            }
+            .checker-stripe-2 {
+                top: 52px;
+                height: 14px;
+            }
+            .knob-container {
+                top: 100px;
+                right: -22px;
+                width: 44px;
+                height: 44px;
+            }
+            .knob-base {
+                width: 34px;
+                height: 34px;
+                border-width: 2px;
+            }
+            .knob-handle {
+                width: 8px;
+                height: 18px;
+            }
+            .dispenser {
+                bottom: 26px;
+                width: 78px;
+                height: 36px;
+                border-radius: 0 0 12px 12px;
+            }
+            .dispensed-capsule {
+                width: 28px;
+                height: 28px;
+            }
+            .machine-legs {
+                bottom: 2px;
+                width: 125px;
+                height: 22px;
+            }
+            .leg {
+                width: 18px;
+                height: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="cloudCanvas"></canvas>
+
+    <div class="main-container" id="mainContainer">
+        <div class="gachapon-machine" id="gachaponMachine">
+            <div class="top-sign">
+                <span class="top-sign-text">SKY LIFE EXPO</span>
+            </div>
+
+            <div class="globe-outer" id="globeOuter">
+                <div class="globe-inner" id="globeInner"></div>
+            </div>
+
+            <div class="globe-base-ring"></div>
+
+            <div class="machine-body">
+                <div class="checker-stripe"></div>
+                <div class="checker-stripe checker-stripe-2"></div>
+                <span class="coin-slot-label">INSERT COIN</span>
+                <div class="coin-slot"></div>
+                <span class="body-star" style="top:145px;left:30px;">✦</span>
+                <span class="body-star" style="top:150px;right:35px;">✦</span>
+                <span class="body-star" style="top:175px;left:55px;font-size:12px;">✧</span>
+            </div>
+
+            <div class="knob-container" id="knobContainer">
+                <span class="knob-label">TURN</span>
+                <div class="knob-glow"></div>
+                <div class="knob-base" id="knobBase">
+                    <div class="knob-handle" id="knobHandle"></div>
+                </div>
+            </div>
+
+            <div class="dispenser">
+                <div class="dispenser-opening" id="dispenserOpening">
+                    <div class="dispensed-capsule" id="dispensedCapsule">
+                        <div class="highlight-dot"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="machine-legs">
+                <div class="leg"></div>
+                <div class="leg"></div>
+            </div>
+
+            <div class="hint-text" id="hintText">👆 点击旋钮开始扭蛋</div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay" style="display:none;">
+        <div class="modal-card" id="modalCard">
+            <div class="modal-emoji" id="modalEmoji"></div>
+            <div class="modal-title" id="modalTitle"></div>
+            <div class="modal-reward" id="modalReward"></div>
+            <button class="modal-close-btn" id="modalCloseBtn">继 续</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const canvas = document.getElementById('cloudCanvas');
+            const ctx = canvas.getContext('2d');
+            let canvasW, canvasH;
+            const clouds = [];
+            const CLOUD_COUNT = 9;
+
+            function resizeCanvas() {
+                canvasW = canvas.width = window.innerWidth;
+                canvasH = canvas.height = window.innerHeight;
+            }
+            resizeCanvas();
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                clouds.forEach(c => {
+                    c.x = (c.x / (canvasW || 1)) * window.innerWidth;
+                    c.y = (c.y / (canvasH || 1)) * window.innerHeight;
+                });
+            });
+
+            class Cloud {
+                constructor() {
+                    this.reset(true);
+                }
+                reset(initial = false) {
+                    this.x = initial ? Math.random() * canvasW : canvasW + 200 + Math.random() * 300;
+                    this.y = Math.random() * canvasH * 0.7;
+                    this.scale = 0.6 + Math.random() * 1.8;
+                    this.speed = 0.15 + Math.random() * 0.55;
+                    this.opacity = 0.5 + Math.random() * 0.5;
+                    this.blobs = [];
+                    const blobCount = 5 + Math.floor(Math.random() * 7);
+                    const baseRadius = 30 + Math.random() * 45;
+                    for (let i = 0; i < blobCount; i++) {
+                        this.blobs.push({
+                            dx: (Math.random() - 0.5) * baseRadius * 2.2,
+                            dy: (Math.random() - 0.5) * baseRadius * 1.3,
+                            r: baseRadius * (0.5 + Math.random() * 0.9),
+                        });
+                    }
+                    this.blobs.sort((a, b) => a.dy - b.dy);
+                    if (this.blobs.length > 2) {
+                        this.blobs[this.blobs.length - 1].dy = Math.abs(this.blobs[this.blobs.length - 1].dy) * 0.4;
+                        this.blobs[this.blobs.length - 2].dy = Math.abs(this.blobs[this.blobs.length - 2].dy) * 0.5;
+                    }
+                }
+                update() {
+                    this.x -= this.speed;
+                    if (this.x < -400 * this.scale) {
+                        this.reset();
+                        this.x = canvasW + 200 + Math.random() * 200;
+                    }
+                }
+                draw(ctx) {
+                    ctx.save();
+                    ctx.globalAlpha = this.opacity;
+                    const cx = this.x;
+                    const cy = this.y;
+                    const s = this.scale;
+
+                    const shadowBlobs = this.blobs.map(b => ({
+                        dx: b.dx,
+                        dy: b.dy + 8 * s,
+                        r: b.r * 0.85,
+                    }));
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    this.blobs.forEach((b, i) => {
+                        const bx = cx + b.dx * s;
+                        const by = cy + b.dy * s;
+                        const br = b.r * s;
+                        if (i === 0) ctx.moveTo(bx + br, by);
+                        else ctx.lineTo(bx + br, by);
+                        ctx.arc(bx, by, br, 0, Math.PI * 2);
+                    });
+                    ctx.fill();
+
+                    ctx.fillStyle = 'rgba(210,215,225,0.5)';
+                    ctx.beginPath();
+                    shadowBlobs.forEach((b, i) => {
+                        const bx = cx + b.dx * s;
+                        const by = cy + b.dy * s;
+                        const br = b.r * s;
+                        if (i === 0) ctx.moveTo(bx + br, by);
+                        else ctx.lineTo(bx + br, by);
+                        ctx.arc(bx, by, br, 0, Math.PI * 2);
+                    });
+                    ctx.fill();
+
+                    if (this.blobs.length > 0) {
+                        const topBlob = this.blobs.reduce((a, b) => a.dy < b.dy ? a : b);
+                        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+                        ctx.beginPath();
+                        const hx = cx + topBlob.dx * s;
+                        const hy = cy + topBlob.dy * s - topBlob.r * s * 0.2;
+                        const hr = topBlob.r * s * 0.55;
+                        ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+            }
+
+            for (let i = 0; i < CLOUD_COUNT; i++) {
+                clouds.push(new Cloud());
+            }
+
+            function animateClouds() {
+                ctx.clearRect(0, 0, canvasW, canvasH);
+                clouds.forEach(c => {
+                    c.update();
+                    c.draw(ctx);
+                });
+                requestAnimationFrame(animateClouds);
+            }
+            animateClouds();
+
+            const gachaponMachine = document.getElementById('gachaponMachine');
+            const globeInner = document.getElementById('globeInner');
+            const knobHandle = document.getElementById('knobHandle');
+            const knobContainer = document.getElementById('knobContainer');
+            const dispensedCapsule = document.getElementById('dispensedCapsule');
+            const hintText = document.getElementById('hintText');
+            const modalOverlay = document.getElementById('modalOverlay');
+            const modalEmoji = document.getElementById('modalEmoji');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalReward = document.getElementById('modalReward');
+            const modalCloseBtn = document.getElementById('modalCloseBtn');
+
+            let isSpinning = false;
+            let hasDispensed = false;
+            let currentReward = null;
+
+            const prizes = [
+                { name: '任意口味"天空氧气瓶"一排', emoji: '🫧', title: '🎉 恭喜！', prob: 30, color: '#ff6b6b' },
+                { name: '天空生活展会预展票1张', emoji: '🎫', title: '✨ 太棒了！', prob: 5, color: '#ffd93d' },
+                { name: '啸天吸尘器1台', emoji: '🌪️', title: '⚡ 厉害！', prob: 7, color: '#6bcb77' },
+                { name: '"螺旋桨天堂"冰箱贴1组', emoji: '🧲', title: '🌟 不错哦！', prob: 10, color: '#4d96ff' },
+                { name: '"逐日的树"种子包一份', emoji: '🌱', title: '🌿 美好！', prob: 10, color: '#a8e6cf' },
+                { name: '遮天面包机一台', emoji: '🍞', title: '🔥 惊喜！', prob: 8, color: '#ff8c42' },
+                { name: '"螺旋桨天堂"实验园区明信片1组', emoji: '💌', title: '📬 收到！', prob: 15, color: '#c77dff' },
+                { name: '什么都没有', emoji: '💨', title: '😅 哎呀...', prob: 15, color: '#aaa' },
+            ];
+
+            const cumulativeProbs = [];
+            let cumSum = 0;
+            prizes.forEach(p => {
+                cumSum += p.prob;
+                cumulativeProbs.push({ ...p, cumProb: cumSum });
+            });
+
+            function getRandomPrize() {
+                const rand = Math.random() * 100;
+                for (let i = 0; i < cumulativeProbs.length; i++) {
+                    if (rand <= cumulativeProbs[i].cumProb) {
+                        return cumulativeProbs[i];
+                    }
+                }
+                return cumulativeProbs[cumulativeProbs.length - 1];
+            }
+
+            const capsuleColors = [
+                { top: '#ff7eb3', bottom: '#ff4088' },
+                { top: '#7ef0ff', bottom: '#38b8d0' },
+                { top: '#ffe880', bottom: '#f5c518' },
+                { top: '#8fffa8', bottom: '#3ddc6e' },
+                { top: '#ffb088', bottom: '#f07030' },
+                { top: '#c8a8ff', bottom: '#8040e0' },
+                { top: '#ff9ece', bottom: '#e85590' },
+                { top: '#a0e8ff', bottom: '#4098c8' },
+                { top: '#fff5b0', bottom: '#e0c020' },
+                { top: '#b8ffd0', bottom: '#40c868' },
+            ];
+
+            function populateGlobe() {
+                globeInner.innerHTML = '';
+                const globeW = globeInner.offsetWidth || 190;
+                const globeH = globeInner.offsetHeight || 190;
+                const centerX = globeW / 2;
+                const centerY = globeH / 2;
+                const maxRadius = Math.min(globeW, globeH) / 2 - 22;
+
+                const numCapsules = 10;
+                for (let i = 0; i < numCapsules; i++) {
+                    const angle = (i / numCapsules) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
+                    const dist = maxRadius * (0.35 + Math.random() * 0.6);
+                    const cx = centerX + Math.cos(angle) * dist;
+                    const cy = centerY + Math.sin(angle) * dist;
+                    const color = capsuleColors[i % capsuleColors.length];
+
+                    const capEl = document.createElement('div');
+                    capEl.className = 'capsule-in-globe';
+                    capEl.style.left = (cx - 18) + 'px';
+                    capEl.style.top = (cy - 18) + 'px';
+                    capEl.style.width = '36px';
+                    capEl.style.height = '36px';
+                    capEl.style.background = `radial-gradient(ellipse at 35% 30%, ${color.top} 0%, ${color.bottom} 65%, #3a1a10 100%)`;
+                    capEl.innerHTML = '<div class="highlight-dot"></div>';
+                    globeInner.appendChild(capEl);
+                }
+            }
+            populateGlobe();
+
+            function getDispensedColor() {
+                const colors = [
+                    { top: '#ff6b8a', bottom: '#d03050' },
+                    { top: '#ffb347', bottom: '#e07820' },
+                    { top: '#5cdbff', bottom: '#2098c0' },
+                    { top: '#7cff6b', bottom: '#30b820' },
+                    { top: '#ff6bdb', bottom: '#c020a0' },
+                    { top: '#ffe86b', bottom: '#c8a020' },
+                ];
+                return colors[Math.floor(Math.random() * colors.length)];
+            }
+
+            function spinMachine() {
+                if (isSpinning) return;
+                if (hasDispensed) return;
+
+                isSpinning = true;
+                hasDispensed = false;
+                currentReward = null;
+                gachaponMachine.classList.add('spinning');
+                dispensedCapsule.style.display = 'none';
+                dispensedCapsule.classList.remove('pulse-hint');
+                hintText.textContent = '🔄 扭蛋中...';
+                hintText.style.opacity = '1';
+
+                knobHandle.classList.add('turning');
+
+                globeInner.classList.remove('spinning-fast', 'spinning-slow');
+                void globeInner.offsetWidth;
+                globeInner.classList.add('spinning-fast');
+
+                setTimeout(() => {
+                    globeInner.classList.remove('spinning-fast');
+                    globeInner.classList.add('spinning-slow');
+                }, 550);
+
+                setTimeout(() => {
+                    globeInner.classList.remove('spinning-slow');
+                    knobHandle.classList.remove('turning');
+                    gachaponMachine.classList.remove('spinning');
+                    isSpinning = false;
+                    hasDispensed = true;
+
+                    currentReward = getRandomPrize();
+
+                    const dColor = getDispensedColor();
+                    dispensedCapsule.style.background =
+                        `radial-gradient(ellipse at 35% 30%, ${dColor.top} 0%, ${dColor.bottom} 65%, #3a1a10 100%)`;
+                    dispensedCapsule.style.display = 'block';
+                    dispensedCapsule.classList.add('pulse-hint');
+                    dispensedCapsule.style.animation = 'none';
+                    void dispensedCapsule.offsetWidth;
+                    dispensedCapsule.style.animation = 'capsuleBounce 0.6s cubic-bezier(0.25,0.8,0.25,1.2)';
+                    setTimeout(() => {
+                        dispensedCapsule.classList.add('pulse-hint');
+                    }, 600);
+
+                    hintText.textContent = '👇 点击扭蛋查看奖励！';
+                    hintText.style.opacity = '1';
+                }, 1500);
+            }
+
+            function openCapsule() {
+                if (!hasDispensed || !currentReward || isSpinning) return;
+
+                hasDispensed = false;
+                dispensedCapsule.style.display = 'none';
+                dispensedCapsule.classList.remove('pulse-hint');
+                hintText.textContent = '👆 点击旋钮再来一次';
+                hintText.style.opacity = '1';
+
+                const prize = currentReward;
+                modalEmoji.textContent = prize.emoji;
+                modalTitle.textContent = prize.title;
+                modalReward.textContent = prize.name;
+                modalReward.style.color = prize.color;
+                modalOverlay.style.display = 'flex';
+
+                if (prize.name !== '什么都没有') {
+                    spawnConfetti();
+                }
+
+                currentReward = null;
+            }
+
+            function closeModal() {
+                modalOverlay.style.display = 'none';
+                hasDispensed = false;
+                dispensedCapsule.style.display = 'none';
+                dispensedCapsule.classList.remove('pulse-hint');
+                hintText.textContent = '👆 点击旋钮开始扭蛋';
+                hintText.style.opacity = '1';
+                populateGlobe();
+            }
+
+            function spawnConfetti() {
+                const colors = [
+                    '#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff',
+                    '#ff8c42', '#c77dff', '#ff4088', '#38d9a9',
+                    '#ffb830', '#ff5c8a', '#40c8ff', '#ffe880',
+                ];
+                const pieceCount = 60;
+                for (let i = 0; i < pieceCount; i++) {
+                    const piece = document.createElement('div');
+                    piece.className = 'confetti-piece';
+                    piece.style.left = Math.random() * 100 + '%';
+                    piece.style.top = -(Math.random() * 40 + 10) + 'px';
+                    piece.style.width = (6 + Math.random() * 12) + 'px';
+                    piece.style.height = (6 + Math.random() * 18) + 'px';
+                    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                    piece.style.animationDuration = (2 + Math.random() * 3) + 's';
+                    piece.style.animationDelay = Math.random() * 0.6 + 's';
+                    document.body.appendChild(piece);
+                    setTimeout(() => {
+                        if (piece.parentNode) piece.parentNode.removeChild(piece);
+                    }, 3500);
+                }
+            }
+
+            knobContainer.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!isSpinning && !hasDispensed) {
+                    spinMachine();
+                }
+            });
+
+            gachaponMachine.addEventListener('click', (e) => {
+                if (e.target.closest('#knobContainer')) return;
+                if (e.target.closest('#dispensedCapsule')) return;
+                if (!isSpinning && !hasDispensed) {
+                    spinMachine();
+                }
+            });
+
+            dispensedCapsule.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (hasDispensed && currentReward && !isSpinning) {
+                    openCapsule();
+                }
+            });
+
+            modalCloseBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeModal();
+            });
+            modalOverlay.addEventListener('click', (e) => {
+                if (e.target === modalOverlay) {
+                    closeModal();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === ' ' || e.key === 'Enter') {
+                    e.preventDefault();
+                    if (modalOverlay.style.display === 'flex') {
+                        closeModal();
+                    } else if (!isSpinning && !hasDispensed) {
+                        spinMachine();
+                    } else if (hasDispensed && currentReward && !isSpinning) {
+                        openCapsule();
+                    }
+                }
+                if (e.key === 'Escape' && modalOverlay.style.display === 'flex') {
+                    closeModal();
+                }
+            });
+
+            let resizeTimeout;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimeout);
+                resizeTimeout = setTimeout(() => {
+                    if (!isSpinning && !hasDispensed) {
+                        populateGlobe();
+                    }
+                }, 400);
+            });
+
+            hintText.textContent = '👆 点击旋钮开始扭蛋';
+            hintText.style.opacity = '1';
+
+            console.log('🕹️  Sky Life Expo 扭蛋机已就绪！');
+            console.log('   - 点击旋钮或机身开始扭蛋');
+            console.log('   - 再点击掉出的扭蛋查看奖励');
+            console.log('   - 按空格键也可以操作');
+            console.log('   🎨 80年代美国街机复古风格');
+            console.log('   ☁️  写实云朵背景');
+        })();
+    </script>
+</body>
+</html>
